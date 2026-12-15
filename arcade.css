@@ -731,5 +731,24 @@ body:has(.cabinet[open]) { overflow: hidden; }
 @media(max-height:510px) and (orientation:landscape){
  .cr-actions{display:flex}.cr-panel:has(.cr-actions){width:min(600px,100%)}
 }
-
+.cr-play canvas{cursor:pointer;user-select:none;-webkit-touch-callout:none}
+.cr-launch{position:absolute;pointer-events:none;bottom:21%;left:50%;transform:translateX(-50%);text-align:center;color:white;background:#13111ff2;border-radius:12px;border:1px solid #695282;box-shadow:0 4px 0 #070810;padding:14px 26px;white-space:nowrap}
+.cr-launch strong{display:block;color:#d8baff;font:700 clamp(18px,2vw,27px)/1.2 var(--pixel);letter-spacing:-.05em}
+.cr-launch span{display:block;margin-top:5px;font-weight:600}
+.cr-life{color:#ff5062;letter-spacing:3px;font:700 22px/1 Arial}
+.cr-life i{color:#454356;font-style:normal}
+.cr button.cr-pause{font:700 16px/1 Arial;min-width:32px}
+.cr-bomb kbd{color:inherit;border-color:#492a65;margin-left:6px}
+.cr-foot{user-select:none;touch-action:manipulation}
+.cr-foot button{touch-action:none}
+@media(max-width:1120px){.cr-read{display:none}.cr-bomb kbd{display:none}}
+@media(pointer:coarse){.cr-bomb kbd{display:none}}
+@media(max-width:700px){
+ .cr-launch{font-size:13px;padding:12px 18px}.cr-tools .cr-period{display:none}
+ .cr-life{font-size:17px;letter-spacing:1px}.cr-level{font-size:0}.cr-level b{font-size:11px}
+ .cr-tools{gap:7px}.cr-left:before{display:none}.cr button.cr-pause{min-width:28px;padding:6px}
+ .cr-foot{gap:5px}.cr-foot .cr-mobile{font-size:11px}.cr-foot button.cr-soft,.cr button.cr-bomb{padding:10px 7px}
+}
+@media(max-width:370px){.cr-level{display:none}.cr-foot button.cr-soft{max-width:58px;padding:6px 2px}.cr-tools{gap:4px}}
+@media(max-height:510px){.cr-launch{bottom:14%;padding:7px 15px;font-size:12px}.cr-launch span{margin-top:0}}
 /* End Candle Rush */
