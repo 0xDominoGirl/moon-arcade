@@ -4,8 +4,8 @@ const cabinet = document.querySelector("#cabinet");
 const body = document.querySelector("#cabinet-body");
 const label = document.querySelector("#cabinet-label");
 const sound = document.querySelector("#sound");
-const routes = { rush: "candle-rush", oracle: "guess-my-coin", sprint: "signal-sprint", match: "orbit-match", pizza: "pizza-money" };
-const names = { rush: "Candle Rush", oracle: "Guess the Cryptocurrency", sprint: "Signal Sprint", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
+const routes = { rush: "candle-rush", oracle: "guess-my-coin", sprint: "crypto-quiz", match: "orbit-match", pizza: "pizza-money" };
+const names = { rush: "Candle Rush", oracle: "Guess the Cryptocurrency", sprint: "Crypto Quiz", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
 const pizzaSound = document.querySelector("#pizza-sound");
 let rushGame;
 let pizzaGame;
@@ -119,7 +119,7 @@ function showScores() {
     `<div class="score-grid">
       <div>Candle Rush <span>${Number.isInteger(stats.rush) ? stats.rush.toLocaleString("en-US") + " pts" : "Play a round"}</span></div>
       <div>Guess the Cryptocurrency <span>${stats.oracle ? stats.oracle + " questions" : "Play a round"}</span></div>
-      <div>Signal Sprint <span>${Number.isInteger(stats.sprint) ? stats.sprint + " / 6 correct" : "Play a round"}</span></div>
+      <div>${names.sprint} <span>${Number.isInteger(stats.sprint) ? stats.sprint + " / 6 correct" : "Play a round"}</span></div>
       <div>Pizza Money <span>${Number.isFinite(stats.pizza200k) ? "$" + stats.pizza200k.toLocaleString("en-US", {maximumFractionDigits:5}) + " in 2042" : "Play a round"}</span></div>
       <div>Orbit Match <span>${stats.match ? stats.match + " moves" : "Play a round"}</span></div>
     </div>` + actions(button("Back to games", "close", "primary")));
@@ -243,7 +243,7 @@ function showOracleWin() {
 
 function renderSprint(content, focus = true) {
   render(
-    '<p class="sprint-title">Signal Sprint</p>' +
+    `<p class="sprint-title">${names.sprint}</p>` +
     '<div class="sprint-layout"><canvas class="sprint-art" width="176" height="140" aria-hidden="true"></canvas>' +
     `<div class="sprint-copy">${content}</div></div>`,
     focus, "sprint-view"
@@ -252,9 +252,9 @@ function renderSprint(content, focus = true) {
 }
 
 function showSprintIntro() {
-  renderSprint(title("How sharp is your crypto signal?") +
-    '<p class="intro">Answer six questions about coins, wallets, and blockchains. You’ll see the explanation after each answer.</p>' +
-    actions(button("Start game", "start", "primary")));
+  renderSprint(title("How much do you know about crypto?") +
+    '<p class="intro">Six questions about coins, wallets, and blockchains. See the answer after each question.</p>' +
+    actions(button("Start quiz", "start", "primary")));
 }
 
 function startSprint() {
@@ -290,8 +290,7 @@ function showSprint() {
 function finishSprint() {
   saveRecord("sprint", sprint.score);
   note("win");
-  renderSprint(sub("Round complete") + title(sprint.score + " of 6 correct", true) +
-    '<p class="intro">Questions are shuffled each round.</p>' +
+  renderSprint(sub("Quiz complete") + title(sprint.score + " of 6 correct", true) +
     actions(button("Play again", "start", "primary"), button("Copy my score", "share")));
 }
 
@@ -367,7 +366,7 @@ async function copyResult(trigger) {
   const publicAddress = link.protocol === "https:" && !["localhost", "127.0.0.1"].includes(link.hostname);
   const result = {
     oracle: "Guess the Cryptocurrency figured out my crypto in " + (oracle?.path.length || 0) + " questions. Can it guess yours?",
-    sprint: "I got " + (sprint?.score || 0) + "/6 on Moon Arcade’s Signal Sprint.",
+    sprint: "I got " + (sprint?.score || 0) + "/6 on Moon Arcade’s " + names.sprint + ".",
     pizza: pizzaGame?.summary(),
     match: "I matched six crypto pairs in " + (match?.moves || 0) + " moves on Moon Arcade.",
   };
@@ -487,6 +486,7 @@ syncSound();
 
 function followHash() {
   if (location.hash === "#coin-oracle") swapHash("#" + routes.oracle);
+  if (location.hash === "#signal-sprint") swapHash("#" + routes.sprint);
   const game = Object.keys(routes).find(key => "#" + routes[key] === location.hash);
   if (game) openGame(game, document.querySelector('[data-play="' + game + '"]'), true);
   else if (cabinet.open && activeGame !== "scores") closeGame();
