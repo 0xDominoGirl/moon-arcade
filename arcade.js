@@ -229,7 +229,6 @@ function showOracleWin() {
   note("win");
   renderOracle(sub("Guessed in " + questions + (questions === 1 ? " question" : " questions")) +
     title(coin.name, true) +
-    '<p class="definition">' + coin.fact + '</p>' +
     actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
 }
 
