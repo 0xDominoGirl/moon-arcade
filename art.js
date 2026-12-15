@@ -91,20 +91,6 @@ function renderMoon() {
   polygon(ctx, "#190e30", [[120,218],[177,213],[213,218],[260,211],[287,214],[346,199],[370,202],[370,218]]);
 }
 
-function renderLogo() {
-  const ctx = document.querySelector("#mark").getContext("2d");
-  const rows = [
-    "0000000110000000", "0000011100000000", "0000115000000000", "0001150000000400",
-    "0011500000004440", "0015000000000400", "0115000000000000", "0115000000000000",
-    "0115500000000000", "0111550000000050", "0011155500000550", "0013115555555500",
-    "0001311155551000", "0000111111110000", "0000011111100000", "0000001110000000",
-  ];
-  const colors = { "1": "#b995f3", "3": "#8660cb", "4": "#ffdd9a", "5": "#e5cdff" };
-  rows.forEach((row, y) => [...row].forEach((pixel, x) => {
-    if (pixel !== "0") box(ctx, colors[pixel], x, y, 1, 1);
-  }));
-}
-
 function coverBase(ctx, tones, seed) {
   const glow = ctx.createRadialGradient(95, 41, 1, 92, 41, 96);
   glow.addColorStop(0, tones[1]);
@@ -321,7 +307,6 @@ function coverMatch(ctx) {
   sparkle(ctx, 48, 61, 3, "#abebcf");
 }
 
-renderLogo();
 renderMoon();
 const covers = { oracle: coverOracle, sprint: coverSprint, match: coverMatch };
 document.querySelectorAll("[data-cover]").forEach(canvas => covers[canvas.dataset.cover](canvas.getContext("2d")));
