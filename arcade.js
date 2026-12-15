@@ -4,9 +4,10 @@ const cabinet = document.querySelector("#cabinet");
 const body = document.querySelector("#cabinet-body");
 const label = document.querySelector("#cabinet-label");
 const sound = document.querySelector("#sound");
-const routes = { oracle: "guess-my-coin", sprint: "signal-sprint", match: "orbit-match", pizza: "pizza-money" };
-const names = { oracle: "Guess the Cryptocurrency", sprint: "Signal Sprint", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
+const routes = { rush: "candle-rush", oracle: "guess-my-coin", sprint: "signal-sprint", match: "orbit-match", pizza: "pizza-money" };
+const names = { rush: "Candle Rush", oracle: "Guess the Cryptocurrency", sprint: "Signal Sprint", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
 const pizzaSound = document.querySelector("#pizza-sound");
+let rushGame;
 let pizzaGame;
 let activeGame;
 let oracle;
@@ -116,6 +117,7 @@ function showScores() {
   const stats = getPreference("scores") || {};
   render(title("My scores") + '<p class="intro">Your personal bests are saved in this browser.</p>' +
     `<div class="score-grid">
+      <div>Candle Rush <span>${Number.isInteger(stats.rush) ? stats.rush.toLocaleString("en-US") + " pts" : "Play a round"}</span></div>
       <div>Guess the Cryptocurrency <span>${stats.oracle ? stats.oracle + " questions" : "Play a round"}</span></div>
       <div>Signal Sprint <span>${Number.isInteger(stats.sprint) ? stats.sprint + " / 6 correct" : "Play a round"}</span></div>
       <div>Pizza Money <span>${Number.isFinite(stats.pizza200k) ? "$" + stats.pizza200k.toLocaleString("en-US", {maximumFractionDigits:5}) + " in 2042" : "Play a round"}</span></div>
@@ -133,15 +135,23 @@ function swapHash(hash) {
 }
 
 function openGame(game, trigger, fromHash = false) {
+  rushGame?.destroy();
+  rushGame = null;
+  cabinet.classList.remove("rush-mode");
   pizzaGame?.destroy();
   pizzaGame = null;
   cabinet.classList.toggle("pizza-mode", game === "pizza");
   cabinet.classList.toggle("oracle-mode", game === "oracle");
+  cabinet.classList.toggle("rush-mode", game === "rush");
   opener = trigger;
   activeGame = game;
   label.textContent = game === "oracle" ? "Moon Arcade" : names[game];
   if (!cabinet.open) cabinet.showModal();
   if (!fromHash && routes[game]) swapHash("#" + routes[game]);
+  if (game === "rush") {
+    rushGame = openRush(body, note, score => saveRecord("rush", score));
+    return;
+  }
   if (game === "pizza") {
     pizzaGame = openPizza(body, note, value => saveRecord("pizza200k", value));
     return;
@@ -442,6 +452,9 @@ cabinet.querySelectorAll("[data-close]").forEach(trigger => trigger.addEventList
 }));
 pizzaSound.addEventListener("click", () => sound.click());
 cabinet.addEventListener("close", () => {
+  rushGame?.destroy();
+  rushGame = null;
+  cabinet.classList.remove("rush-mode");
   pizzaGame?.destroy();
   pizzaGame = null;
   cabinet.classList.remove("pizza-mode", "oracle-mode");
