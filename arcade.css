@@ -501,6 +501,7 @@ body:has(.cabinet[open]) { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .oracle-copy h2:focus { outline: none; }
+.oracle-ticker { display: inline-block; letter-spacing: .065em; }
 .oracle-copy .intro { margin-top: 12px; color: #d3c4e2; max-width: 58ch; }
 .oracle-copy .oracle-help { font-size: 14px; }
 .oracle-help a { text-underline-offset: 3px; text-decoration: underline; }

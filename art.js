@@ -114,7 +114,35 @@ function coverBase(ctx, tones, seed) {
   for (let y = 1; y < 80; y += 3) box(ctx, "#0c06101b", 0, y, 176, 1);
 }
 
-function drawMysteryCoin(ctx, x, y, radius) {
+function drawEtherGlyph(ctx, x, y) {
+  const facets = [
+    ["#faedff", [[0,-27], [-17,1], [0,-5]]],
+    ["#bfa5ef", [[0,-27], [0,-5], [17,1]]],
+    ["#decaff", [[-17,1], [0,-5], [0,11]]],
+    ["#9677ca", [[0,-5], [17,1], [0,11]]],
+    ["#ebd8ff", [[-17,5], [0,15], [0,28]]],
+    ["#b497e6", [[0,15], [17,5], [0,28]]],
+  ];
+  for (const offset of [2, 0]) {
+    for (const [color, points] of facets) {
+      polygon(ctx, offset ? "#30164a" : color, points.map(([dx, dy]) => [x + dx + offset, y + dy + offset]));
+    }
+  }
+}
+
+function drawSolanaGlyph(ctx, x, y) {
+  const gradient = ctx.createLinearGradient(x + 20, y - 16, x - 20, y + 16);
+  gradient.addColorStop(0, "#14f195");
+  gradient.addColorStop(1, "#9945ff");
+  const rows = [
+    [[-12,-17],[23,-17],[15,-9],[-20,-9]],
+    [[-20,-4],[15,-4],[23,4],[-12,4]],
+    [[-12,9],[23,9],[15,17],[-20,17]],
+  ];
+  for (const row of rows) polygon(ctx, gradient, row.map(([dx, dy]) => [x + dx - 1, y + dy]));
+}
+
+function drawMysteryCoin(ctx, x, y, radius, ticker) {
   const orbit = radius * 1.53;
   const tilt = -.25;
   pixelOrbit(ctx, x, y + radius * .08, orbit, radius * .43, tilt, "#b98cfa");
@@ -134,14 +162,31 @@ function drawMysteryCoin(ctx, x, y, radius) {
     }
   }
 
-  const glyph = ["0111110", "1100011", "0000011", "0001110", "0011000", "0011000", "0000000", "0011000", "0011000"];
-  const unit = Math.max(2, Math.floor(radius / 8));
-  const left = x - Math.floor(7 * unit / 2);
-  const top = y - Math.floor(9 * unit / 2);
-  for (const [offset, color] of [[2, "#26133f"], [0, "#fff1d8"]]) {
-    glyph.forEach((row, dy) => [...row].forEach((pixel, dx) => {
-      if (pixel === "1") box(ctx, color, left + dx * unit + offset, top + dy * unit + offset, unit, unit);
-    }));
+  if (ticker === "ETH") {
+    drawEtherGlyph(ctx, x, y);
+  } else if (ticker === "SOL") {
+    drawSolanaGlyph(ctx, x, y);
+  } else if (ticker) {
+    ctx.save();
+    const fontSize = Math.min(18, Math.floor(radius * 1.5 / (ticker.length * .62)));
+    ctx.font = "700 " + fontSize + "px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#26133f";
+    ctx.fillText(ticker, x + 1, y + 2);
+    ctx.fillStyle = "#fff1d8";
+    ctx.fillText(ticker, x, y + 1);
+    ctx.restore();
+  } else {
+    const glyph = ["0111110", "1100011", "0000011", "0001110", "0011000", "0011000", "0000000", "0011000", "0011000"];
+    const unit = Math.max(2, Math.floor(radius / 8));
+    const left = x - Math.floor(7 * unit / 2);
+    const top = y - Math.floor(9 * unit / 2);
+    for (const [offset, color] of [[2, "#26133f"], [0, "#fff1d8"]]) {
+      glyph.forEach((row, dy) => [...row].forEach((pixel, dx) => {
+        if (pixel === "1") box(ctx, color, left + dx * unit + offset, top + dy * unit + offset, unit, unit);
+      }));
+    }
   }
   pixelOrbit(ctx, x, y + radius * .08, orbit, radius * .43, tilt, "#d8b8ff", .07, Math.PI - .08);
   sparkle(ctx, x + radius * 1.03, y - radius * 1.06, radius > 30 ? 5 : 3, "#ffdb82");

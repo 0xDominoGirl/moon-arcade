@@ -5,7 +5,7 @@ const body = document.querySelector("#cabinet-body");
 const label = document.querySelector("#cabinet-label");
 const sound = document.querySelector("#sound");
 const routes = { oracle: "guess-my-coin", sprint: "signal-sprint", match: "orbit-match", pizza: "pizza-money" };
-const names = { oracle: "Guess My Coin", sprint: "Signal Sprint", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
+const names = { oracle: "Guess the Cryptocurrency", sprint: "Signal Sprint", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
 const pizzaSound = document.querySelector("#pizza-sound");
 let pizzaGame;
 let activeGame;
@@ -116,7 +116,7 @@ function showScores() {
   const stats = getPreference("scores") || {};
   render(title("My scores") + '<p class="intro">Your personal bests are saved in this browser.</p>' +
     `<div class="score-grid">
-      <div>Guess My Coin <span>${stats.oracle ? stats.oracle + " questions" : "Play a round"}</span></div>
+      <div>Guess the Cryptocurrency <span>${stats.oracle ? stats.oracle + " questions" : "Play a round"}</span></div>
       <div>Signal Sprint <span>${Number.isInteger(stats.sprint) ? stats.sprint + " / 6 correct" : "Play a round"}</span></div>
       <div>Pizza Money <span>${Number.isFinite(stats.pizza200k) ? "$" + stats.pizza200k.toLocaleString("en-US", {maximumFractionDigits:5}) + " in 2042" : "Play a round"}</span></div>
       <div>Orbit Match <span>${stats.match ? stats.match + " moves" : "Play a round"}</span></div>
@@ -163,14 +163,14 @@ function closeGame() {
   if (cabinet.open) cabinet.close();
 }
 
-function renderOracle(content) {
+function renderOracle(content, ticker) {
   render(
-    '<p class="oracle-title">Guess My Coin</p>' +
+    '<p class="oracle-title">Guess the Cryptocurrency</p>' +
     '<div class="oracle-layout"><canvas class="oracle-coin" width="144" height="118" aria-hidden="true"></canvas>' +
     `<div class="oracle-copy">${content}</div></div>`,
     true, "oracle-view"
   );
-  drawMysteryCoin(body.querySelector(".oracle-coin").getContext("2d"), 72, 56, 42);
+  drawMysteryCoin(body.querySelector(".oracle-coin").getContext("2d"), 72, 56, 42, ticker);
 }
 
 function startOracle() {
@@ -200,17 +200,16 @@ function showClue() {
 
 function showPrediction(coin) {
   oracle.guess = coin;
-  const steps = oracle.path.length;
-  renderOracle(sub("My guess · " + steps + (steps === 1 ? " question" : " questions")) +
-    title("I think it’s " + coin.ticker + ".", true) +
+  renderOracle(sub("My guess") +
+    title('I think it’s <span class="oracle-ticker">' + coin.ticker + '</span>', true) +
     (coin.name === coin.ticker ? "" : '<p class="intro">' + coin.name + '</p>') +
-    actions(button("You got it", "correct", "primary"), button("Wrong coin", "wrong")) + oracleUndo());
+    actions(button("You got it", "correct", "primary"), button("Wrong coin", "wrong")) + oracleUndo(), coin.ticker);
 }
 
 function showOracleMiss() {
   oracle.guess = null;
-  renderOracle(title("You stumped me.") +
-    '<p class="intro">Try a new round, change your last answer, or check whether your coin is in the game.</p>' +
+  renderOracle(title("You stumped me") +
+    '<p class="intro">Try a new round or check whether your coin is in the game</p>' +
     actions(button("Play again", "start", "primary"), button("Check the coin list", "list")) + oracleUndo());
 }
 
@@ -234,7 +233,7 @@ function showOracleWin() {
   renderOracle(sub("Guessed in " + questions + (questions === 1 ? " question" : " questions")) +
     title(coin.name, true) +
     '<p class="definition">' + coin.fact + ' <a href="' + coin.source + '" target="_blank" rel="noreferrer">Learn more ↗</a></p>' +
-    actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")));
+    actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
 }
 
 function startSprint() {
@@ -346,7 +345,7 @@ async function copyResult(trigger) {
   link.hash = routes[activeGame];
   const publicAddress = link.protocol === "https:" && !["localhost", "127.0.0.1"].includes(link.hostname);
   const result = {
-    oracle: "Guess My Coin figured out my crypto in " + (oracle?.path.length || 0) + " questions. Can it guess yours?",
+    oracle: "Guess the Cryptocurrency figured out my crypto in " + (oracle?.path.length || 0) + " questions. Can it guess yours?",
     sprint: "I got " + (sprint?.score || 0) + "/6 on Moon Arcade’s Signal Sprint.",
     pizza: pizzaGame?.summary(),
     match: "I matched six crypto pairs in " + (match?.moves || 0) + " moves on Moon Arcade.",
