@@ -259,9 +259,6 @@ function openPizza(root, note, record) {
   const icon = id => `<canvas class="sprite" data-sprite="${id}" width="192" height="192" aria-hidden="true"></canvas>`;
   const unitPrice = (cost,terms) => dollars(cost) + (terms.monthly ? "/month" : "");
   const quantity = (n,terms) => terms.monthly ? integer.format(n) + (n === 1 ? " month" : " months") : "×" + integer.format(n);
-  const artwork = (name,id,terms) => terms.example
-    ? `<a href="${terms.example}" target="_blank" rel="noreferrer" aria-label="View a ${name} example on OpenSea">${icon(id)}<span>OpenSea ↗</span></a>`
-    : icon(id);
   const detailLine = terms => terms.limit
     ? '<button type="button" class="supply" data-p="remaining"></button>'
     : terms.label ? `<span class="basis">${terms.label}</span>` : "";
@@ -294,7 +291,7 @@ function openPizza(root, note, record) {
       <div class="shop-head"><h3>Shop</h3><button type="button" data-p="sizes">Size guide</button><button type="button" data-p="sources">Price sources</button><button type="button" data-p="reset" aria-label="Reset shop" title="Reset shop">↺</button></div>
       <div class="items">${pizzaItems.map(([name, cost, id,,,terms], i) =>
         `<section class="stock" data-id="${i}" aria-label="${name}">
-          <div class="art">${artwork(name,id,terms)}<button type="button" class="owned-count" data-p="focus" hidden></button></div>
+          <div class="art">${icon(id)}<button type="button" class="owned-count" data-p="focus" hidden></button></div>
           <div class="product"><h4>${name}</h4><button class="price-link" type="button" data-p="source" aria-label="Price source for ${name}">${unitPrice(cost,terms)}</button>${detailLine(terms)}</div>
           <div class="trade">
             <button class="buy" data-qty="1" aria-label="Buy ${name}">Buy</button>
@@ -423,23 +420,22 @@ function openPizza(root, note, record) {
     sources.hidden = false;
     references.innerHTML = `<p>USD prices checked Dec 15, 2026. Prices vary. Taxes and fees excluded. Subscription quantities count months. NFT prices use a fixed floor price per item and the original collection size as the game limit.</p>
       <p>Game rate · 1 BTC = $45,000. Holding gives you one of three equally likely fictional outcomes in 2042. One BTC could be worth $200,000, $22,500 or $0.</p>
-      <p>Coinbase · ${quoteTime} · coins priced per token, fixed for the round. <a href="${pizzaFeed}" target="_blank" rel="noreferrer">Rate feed ↗</a></p>` +
+      <p>Coinbase · ${quoteTime} · coins priced per token, fixed for the round.</p>` +
       order.map(i => {
         const [name,cost,id,source,url,terms] = pizzaItems[i];
-        const link = url || "https://www.coinbase.com/converter/" + source.toLowerCase() + "/usd";
         const detail = url ? source : "Coinbase · 1 " + source;
         const extra = terms.limit ? "Collection size · " + integer.format(terms.limit) : "NVIDIA specifications";
-        return `<div class="citation" data-id="${i}"><a href="${link}" target="_blank" rel="noreferrer">
-          <strong>${name} · ${unitPrice(cost,terms)} ↗</strong><span>${detail}</span></a>
-          ${terms.reference ? `<a class="reference-link" href="${terms.reference}" target="_blank" rel="noreferrer">${extra} ↗</a>` : ""}
-          ${terms.example ? `<a class="reference-link" href="${terms.example}" target="_blank" rel="noreferrer">OpenSea example · ${name} #${terms.example.split("/").pop()} ↗</a>${artControls(name,id)}` : ""}</div>`;
+        return `<div class="citation" data-id="${i}"><div class="citation-detail" tabindex="-1">
+          <strong>${name} · ${unitPrice(cost,terms)}</strong><span>${detail}</span></div>
+          ${terms.reference ? `<span class="reference-note">${extra}</span>` : ""}
+          ${terms.example ? `<span class="reference-note">OpenSea example · ${name} #${terms.example.split("/").pop()}</span>${artControls(name,id)}` : ""}</div>`;
       }).join("");
     const i = btn.closest(".stock")?.dataset.id;
     references.scrollTop = 0;
     if (i === undefined) sources.querySelector("h3").focus();
     else {
       const target = references.querySelector(`.citation[data-id="${i}"]`);
-      target.querySelector("a").focus({preventScroll:true});
+      target.querySelector(".citation-detail").focus({preventScroll:true});
       references.scrollTop = target.offsetTop - references.offsetTop - 20;
     }
   }

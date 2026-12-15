@@ -142,6 +142,55 @@ function drawSolanaGlyph(ctx, x, y) {
   for (const row of rows) polygon(ctx, gradient, row.map(([dx, dy]) => [x + dx - 1, y + dy]));
 }
 
+const coinLogoTiles = new Map(
+  `
+  1INCH AAVE ADA AERO AIXBT AKT ALGO ANIME APE APT ARB ARKM ASTER ATOM
+  AVAX AVNT AXS BAT BCH BERA BLUR BNB BNKR BONK BRETT BTC BTT BUSD
+  CASH CATI CBTC CELO CHZ CLANKER COMP CORE CRO CRV CTUSD CUSD DAI DASH
+  DEGEN DGB DOGE DOGS DOT DRB DRIFT DYDX EGLD EIGEN ENA ENJ ENS EOS
+  ETC ETH EURC FARTCOIN FET FIL FLOKI FLOW FTM GAME GMT GODS GRAM GRT
+  HBAR HMSTR HNT HYPE ICP IMX INJ JASMY JITOSOL JTO JUP KAVA KEY KEYCAT
+  KLAY KTA LDO LINK LOOKS LPT LSK LTC M MAGIC MANA MATIC ME MEGA
+  MEME MEW MINA MIOTA MKR MNT MOCA MOG MON MOODENG MUSD NEAR NEIRO NIM
+  NOT OKB OKT OM OMG ONDO ORN OSMO PATHUSD PENGU PEPE PIXEL PNUT POL
+  PONKE POPCAT PORTAL PUMP PYTH PYUSD QNT QTUM RAY RENDER RLUSD RONIN RUNE RVN
+  S SAND SEI SFP SHIB SKI SLP SNX SOL SRM STETH STMX STRK STX
+  SUI SWEAT THETA TIA TIBBIR TRB TRUMP TRX TUSD UNI USAT USD1 USD8 USDC
+  USDCE USDE USDG USDH USDP USDT USDT0 UTK VENOM VERSE VET VINE VIRTUAL VOXEL
+  VVV WAXP WBTC WETH WIF WLD XAUT XEM XLM XMR XNO XO XPL XRP
+  XTZ ZBCN ZEC ZIL ZORA ZRX
+  `.trim().split(/\s+/).map((ticker, index) => [ticker, index])
+);
+const coinLogoAtlas = new Image();
+const coinLogoTileSize = 64;
+const coinLogoColumns = 16;
+
+function drawCoinLogo(ctx, x, y, radius, logoTile) {
+  const { naturalWidth } = coinLogoAtlas;
+  if (logoTile === undefined || !naturalWidth) return;
+  const tileSize = coinLogoTileSize;
+  const size = Math.round(radius * 1.36);
+  ctx.drawImage(coinLogoAtlas,
+    logoTile % coinLogoColumns * tileSize, Math.floor(logoTile / coinLogoColumns) * tileSize,
+    tileSize, tileSize, x - Math.floor(size / 2), y - Math.floor(size / 2), size, size
+  );
+}
+
+function drawOracleCoin(canvas, ticker) {
+  if (!coinLogoAtlas.hasAttribute("src")) coinLogoAtlas.src = "assets/coinlogos.png";
+  const ctx = canvas.getContext("2d");
+  const draw = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawMysteryCoin(ctx, 72, 56, 42, ticker);
+  };
+  draw();
+  if (ticker && ticker !== "ETH" && ticker !== "SOL" && !coinLogoAtlas.complete) {
+    coinLogoAtlas.addEventListener("load", () => {
+      if (canvas.isConnected) draw();
+    }, { once: true });
+  }
+}
+
 function drawMysteryCoin(ctx, x, y, radius, ticker) {
   const orbit = radius * 1.53;
   const tilt = -.25;
@@ -167,16 +216,7 @@ function drawMysteryCoin(ctx, x, y, radius, ticker) {
   } else if (ticker === "SOL") {
     drawSolanaGlyph(ctx, x, y);
   } else if (ticker) {
-    ctx.save();
-    const fontSize = Math.min(18, Math.floor(radius * 1.5 / (ticker.length * .62)));
-    ctx.font = "700 " + fontSize + "px monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#26133f";
-    ctx.fillText(ticker, x + 1, y + 2);
-    ctx.fillStyle = "#fff1d8";
-    ctx.fillText(ticker, x, y + 1);
-    ctx.restore();
+    drawCoinLogo(ctx, x, y, radius, coinLogoTiles.get(ticker));
   } else {
     const glyph = ["0111110", "1100011", "0000011", "0001110", "0011000", "0011000", "0000000", "0011000", "0011000"];
     const unit = Math.max(2, Math.floor(radius / 8));

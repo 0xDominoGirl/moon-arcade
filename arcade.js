@@ -170,7 +170,7 @@ function renderOracle(content, ticker) {
     `<div class="oracle-copy">${content}</div></div>`,
     true, "oracle-view"
   );
-  drawMysteryCoin(body.querySelector(".oracle-coin").getContext("2d"), 72, 56, 42, ticker);
+  drawOracleCoin(body.querySelector(".oracle-coin"), ticker);
 }
 
 function startOracle() {
@@ -188,12 +188,9 @@ function showClue() {
   if (typeof node === "string") return showPrediction(guessCoins[node]);
 
   oracle.guess = null;
-  const [prompt, hint, source] = node;
-  const help = source
-    ? `<a href="${source}" target="_blank" rel="noreferrer">${hint}</a>`
-    : hint;
+  const [prompt, hint] = node;
   renderOracle(sub("Question " + (oracle.path.length + 1)) + title(prompt) +
-    (help ? '<p class="intro oracle-help">' + help + '</p>' : "") +
+    (hint ? '<p class="intro oracle-help">' + hint + '</p>' : "") +
     '<div class="choices guess-answers">' + button("Yes", "yes", "answer arcade-key") +
     button("No", "no", "answer arcade-key") + "</div>" + oracleUndo());
 }
@@ -232,14 +229,14 @@ function showOracleWin() {
   note("win");
   renderOracle(sub("Guessed in " + questions + (questions === 1 ? " question" : " questions")) +
     title(coin.name, true) +
-    '<p class="definition">' + coin.fact + ' <a href="' + coin.source + '" target="_blank" rel="noreferrer">Learn more ↗</a></p>' +
+    '<p class="definition">' + coin.fact + '</p>' +
     actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
 }
 
 function startSprint() {
   sprint = {
-    questions: shuffle(quiz).slice(0, 6).map(([prompt, answers, fact, source]) => ({
-      prompt, options: shuffle(answers.map((text, index) => ({ text, correct: index === 0 }))), fact, source,
+    questions: shuffle(quiz).slice(0, 6).map(([prompt, answers, fact]) => ({
+      prompt, options: shuffle(answers.map((text, index) => ({ text, correct: index === 0 }))), fact,
     })),
     index: 0, score: 0, selected: null,
   };
@@ -257,7 +254,7 @@ function showSprint() {
     return `<button class="answer${style}" type="button" data-action="quiz-${index}"${withFeedback ? " disabled" : ""}>${marker}${text}</button>`;
   }).join("");
   const feedback = withFeedback
-    ? `<p class="definition ${wasCorrect ? "correct" : "incorrect"}" role="status"><strong>${wasCorrect ? "Correct." : "Missed that one."}</strong> ${q.fact} <a href="${q.source || cryptoPrimer}" target="_blank" rel="noreferrer">Learn more ↗</a></p>` +
+    ? `<p class="definition ${wasCorrect ? "correct" : "incorrect"}" role="status"><strong>${wasCorrect ? "Correct." : "Missed that one."}</strong> ${q.fact}</p>` +
       actions(button(sprint.index === 5 ? "See score" : "Next question", "next", "primary"))
     : "";
   render(sub("Signal Sprint · " + (sprint.index + 1) + " of 6") +

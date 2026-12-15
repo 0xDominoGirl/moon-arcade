@@ -1,6 +1,5 @@
 "use strict";
 
-const cryptoPrimer = "https://www.moonpay.com/learn/cryptocurrency";
 
 const quiz = [
   ["What is a stablecoin designed to do?", ["Track another asset’s value","Mine new Bitcoin","Hide every transaction","Speed up your internet"], "A stablecoin aims to track an asset such as the U.S. dollar. Its market price can still move away from that target."],

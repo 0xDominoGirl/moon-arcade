@@ -115,7 +115,6 @@ body:has(.cabinet[open]) { overflow: hidden; }
 .game-note { color: #c4afd9; font: 12px/1.55 var(--mono); margin-top: 10px; }
 .coin-medal { display: grid; place-items: center; width: 78px; height: 78px; background: #3f2564; border: 2px solid #b995fa; box-shadow: 0 0 28px #af73fd47,inset 0 0 0 5px #24153c; border-radius: 50%; font: 700 17px var(--mono); color: #f0daff; margin-bottom: 17px; }
 .definition { margin-top: 14px; padding: 11px 13px; border-left: 2px solid #c4a1ff; color: #e1d2ed; background: #241536; font-size: 14px; }
-.definition a { text-decoration: underline; text-underline-offset: 2px; }
 .definition.correct { border-color: #8ceec0; }
 .definition.incorrect { border-color: #ff9bb3; }
 .tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 18px; }
@@ -391,9 +390,6 @@ body:has(.cabinet[open]) { overflow: hidden; }
 
 .store { position: relative; }
 .pizza .art { min-width: 0; }
-.pizza .art a { display: block; color: var(--mint); font: 500 11px/1.6 var(--mono); text-align: center; white-space: nowrap; }
-.pizza .art a:hover span { text-decoration: underline; }
-.pizza .art:has(a) .owned-count { bottom: 17px; }
 .pizza .art .owned-count { white-space: nowrap; font-size: clamp(10px, .8vw, 12px); }
 .pizza .product { min-width: 0; }
 .product h4 { overflow-wrap: anywhere; }
@@ -405,9 +401,8 @@ body:has(.cabinet[open]) { overflow: hidden; }
 .nft-art button { font-size: 13px; background: #39274f; border: 1px solid #795994; border-radius: 5px; padding: 6px 9px; }
 .nft-art button:hover { background: #53366d; }
 .nft-art small { color: #c8b9db; }
-.citation > a { display: grid; gap: 3px; }
-.citation .reference-link { width: fit-content; margin-top: 4px; color: var(--mint); font: 500 12px var(--mono); }
-.citation .reference-link:hover { text-decoration: underline; }
+.citation-detail { display: grid; gap: 3px; }
+.citation .reference-note { display: block; margin-top: 4px; color: var(--mint); font: 500 12px var(--mono); }
 @media (max-width: 420px) {
   .pizza .product h4 { font-size: 16px; }
   .pizza .lots { min-width: 0; }
@@ -437,7 +432,6 @@ body:has(.cabinet[open]) { overflow: hidden; }
 .references a { color: #e2c8ff; }
 .citation { display: grid; gap: 3px; border-top: 1px solid var(--line); padding: 12px 0; scroll-margin: 15px; }
 .citation span { color: #c7b8da; font-size: 13px; }
-.citation:hover strong, .references p a { text-decoration: underline; text-underline-offset: 3px; }
 .total small { font-size: .53em; letter-spacing: .03em; }
 @media (max-width: 780px) and (orientation: portrait), (max-width: 620px) {
   .shopping .camera { bottom: 5px; right: 4px; }
@@ -504,7 +498,6 @@ body:has(.cabinet[open]) { overflow: hidden; }
 .oracle-ticker { display: inline-block; letter-spacing: .065em; }
 .oracle-copy .intro { margin-top: 12px; color: #d3c4e2; max-width: 58ch; }
 .oracle-copy .oracle-help { font-size: 14px; }
-.oracle-help a { text-underline-offset: 3px; text-decoration: underline; }
 .oracle-copy .guess-answers { gap: clamp(12px, 2vw, 20px); margin-top: clamp(24px, 3vw, 32px); }
 .oracle-copy .arcade-key {
   position: relative;
