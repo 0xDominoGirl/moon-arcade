@@ -52,12 +52,12 @@ function openRush(root, note, record) {
  <button class="cr-market" aria-pressed="true">Market cap</button><button class="cr-token" aria-pressed="false">Price</button>
  <div class="cr-read"></div><span class="cr-level">Level <b></b></span><span class="cr-left"></span>
  <span class="cr-life" role="img"></span><button class="cr-pause cr-soft" aria-label="Pause">Ⅱ</button></div>
- <div class="cr-play"><canvas tabindex="0" aria-label="Hold to fly up. Release to dive. Aim at red candle bodies. Space for a bomb."></canvas>
+ <div class="cr-play"><canvas tabindex="0" aria-label="Hold to fly up. Release to dive. Each bar segment takes one shot. Avoid both edges. Space for a bomb."></canvas>
  <div class="cr-launch"><strong>Hold to fly</strong><span></span></div>
  <div class="cr-modal" hidden><div class="cr-panel" role="dialog" aria-labelledby="cr-title"></div></div></div>
  <div class="cr-foot">
- <span class="cr-desktop"><strong>Hold ↑ or W to rise. Release to dive.</strong> Auto-fire hits red bodies. Dodge the wicks.</span>
- <span class="cr-mobile"><strong>Hold to rise. Release to dive.</strong> Auto-fire • Dodge red wicks</span>
+ <span class="cr-desktop"><strong>Hold ↑ or W to rise. Release to dive.</strong> Auto-fire drains red candles. Touch either edge and you're out.</span>
+ <span class="cr-mobile"><strong>Hold to rise. Release to dive.</strong> Avoid the top and bottom.</span>
  <button class="cr-bomb"></button><button class="cr-soft cr-help">How to play</button>
  </div></section>`;
   const $ = (s) => root.querySelector(".cr " + s),
@@ -137,7 +137,10 @@ function openRush(root, note, record) {
         volume: rand(2, 14) + Math.abs(close - y) * rand(110, 230),
       };
       bars.push(b);
-      if (red) targets.push(b);
+      if (red) {
+        b.hp = b.maxHP = 5 + level;
+        targets.push(b);
+      }
       y = close;
     }
     function climb(to, n) {
@@ -148,15 +151,15 @@ function openRush(root, note, record) {
         sum -= w;
       }
     }
-    climb(0.29, 18);
+    climb(0.245, 18);
     for (let i = 0; i < config.total; i++) {
       if (i) {
         // Alternate high and low runs, with short rests between bursts.
         const high = (i + level) % 4 < 2;
-        const open = Math.min(y - 0.035, high ? rand(0.16, 0.32) : rand(0.43, 0.58));
+        const open = Math.min(y - 0.035, high ? rand(0.15, 0.235) : rand(0.385, 0.49));
         climb(Math.max(0.135, open), Math.floor(rand(6, 11)));
       }
-      const close = i === 0 ? 0.53 : Math.min(0.81, y + rand(0.14, 0.32) + ((i + level) % 4 === 1 ? 0.16 : 0));
+      const close = i === 0 ? 0.66 : Math.min(0.845, y + rand(0.335, 0.49));
       add(close, true);
     }
     climb(0.16, 50);
@@ -182,14 +185,14 @@ function openRush(root, note, record) {
     state = "ready";
     modal.hidden = true;
     launch.hidden = false;
-    $(".cr-launch span").textContent = "Blast " + config.goal + " of " + config.total + " reds to hit ATH";
+    $(".cr-launch span").textContent = "Flip " + config.goal + " of " + config.total + " reds to hit ATH";
     $(".cr-level b").textContent = level + 1 + " / 3";
     $(".cr-goal").textContent = cash(goal);
     status();
   }
   function status() {
     $(".cr-score").textContent = score.toLocaleString("en-US");
-    $(".cr-left").textContent = hits + "/" + config.goal + " hits";
+    $(".cr-left").textContent = hits + "/" + config.goal + " flipped";
     const health = $(".cr-life");
     health.innerHTML = "♥".repeat(lives) + "<i>" + "♥".repeat(3 - lives) + "</i>";
     health.setAttribute("aria-label", lives + " lives left");
@@ -243,6 +246,13 @@ function openRush(root, note, record) {
   }
   function hit(b, y, bomb = false) {
     if (state !== "run" || !b.red || b.passed) return;
+    b.hp = bomb ? 0 : b.hp - 1;
+    if (b.hp > 0) {
+      b.damageAt = time;
+      b.damageY = y;
+      burst(b, y, "#ffbb58", 4);
+      return;
+    }
     const perfect = !bomb && Math.abs(y - (b.close + b.open) / 2) < 0.033;
     if (!bomb) streak++;
     const mega = !bomb && streak % 3 === 0;
@@ -286,7 +296,7 @@ function openRush(root, note, record) {
     if (collision) {
       lives--;
       invincible = 1.05;
-      ship.vy = -0.58;
+      ship.vy = ship.y < 0.5 ? 0.3 : -0.3;
       note("wrong");
       burst(b, ship.y, "#ff5667", 26);
       pop(b, ship.y, "−1 LIFE", "#ff7587");
@@ -295,6 +305,9 @@ function openRush(root, note, record) {
     else if (config.total - misses < config.goal) finish(false, "Too many reds got away. $ARCADE missed its ATH.");
     else status();
   }
+  // Boundaries follow the helmet and boots and exclude the exhaust trail.
+  const edgeInset = () => (size * 0.215 + 2) / B;
+  const firePeriod = 0.08;
   function advance(dt) {
     time += dt;
     for (const s of sparks) {
@@ -331,11 +344,19 @@ function openRush(root, note, record) {
       return;
     }
     const thrust = controls.size > 0;
-    ship.vy = clamp(ship.vy + dt * (thrust ? -3.8 : 3.25), -0.88, 0.88);
+    // Let a tap reverse a dive quickly enough to recover in the warning zone.
+    const reversing = thrust ? ship.vy > 0 : ship.vy < 0;
+    const accel = reversing ? 5.2 : thrust ? 3.25 : 2.85;
+    ship.vy = clamp(ship.vy + dt * (thrust ? -accel : accel), -0.76, 0.76);
     ship.y += ship.vy * dt;
-    if (ship.y < 0.075 || ship.y > 0.87) {
-      ship.y = clamp(ship.y, 0.075, 0.87);
-      ship.vy = 0;
+    const limit = edgeInset();
+    if (ship.y <= limit || ship.y >= 1 - limit) {
+      const top = ship.y <= limit;
+      ship.y = top ? limit : 1 - limit;
+      lives = 0;
+      burst({ index: cursor }, ship.y, "#ffa742", 25);
+      finish(false, top ? "You hit the ceiling. Release sooner to dive." : "You hit the floor. Hold to climb sooner.");
+      return;
     }
     invincible = Math.max(0, invincible - dt);
     cursor += dt * speed();
@@ -345,11 +366,11 @@ function openRush(root, note, record) {
     fireIn -= dt;
     if (fireIn <= 0) {
       bolts.push({ index: cursor + (size * 0.36) / dx, y: ship.y, age: 0 });
-      fireIn += 0.205;
+      fireIn += firePeriod;
     }
     for (const bolt of bolts) {
       const old = bolt.index;
-      bolt.index += dt * 24;
+      bolt.index += dt * 27;
       bolt.age += dt;
       const b = targets.find((t) => t.red && !t.passed);
       if (
@@ -364,7 +385,7 @@ function openRush(root, note, record) {
         if (state !== "run") return;
       }
     }
-    bolts = bolts.filter((s) => s.age < 0.31 && X(s) < R);
+    bolts = bolts.filter((s) => s.age < 0.42 && X(s) < R);
     for (const b of targets) {
       if (!b.red || b.passed) continue;
       const x = (b.index - cursor) * dx;
@@ -468,6 +489,51 @@ function openRush(root, note, record) {
     }
     return visible;
   }
+  function drawHealth(b) {
+    const compact = W < 640 || B < 280;
+    const step = compact ? 6 : 8;
+    const width = step * b.maxHP + (compact ? 18 : 22);
+    const height = compact ? 16 : 20;
+    const left = Math.round(clamp(X(b) - width / 2, 2, R - width - 2));
+    const above = b.high * B - height - 5;
+    const top = Math.round(above < 29 && b.low * B + height + 6 < B ? b.low * B + 5 : Math.max(29, above));
+    const recent = !reduce && time - b.damageAt < 0.15;
+    const fill = b.hp === 1 ? "#ffd056" : "#ff5266";
+    box(left - 1, top - 1, width + 2, height + 2, recent ? "#fff1ce" : "#703244");
+    box(left, top, width, height, "#17111b");
+    for (let i = 0; i < b.maxHP; i++) {
+      box(left + 3 + i * step, top + 4, step - 2, height - 8, i < b.hp ? fill : "#50313c");
+    }
+    ctx.fillStyle = "#fff8ed";
+    ctx.font = "bold " + (compact ? 11 : 14) + "px monospace";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText(String(b.hp), left + width - (compact ? 8 : 10), top + height / 2 + 1);
+  }
+  function drawEdges() {
+    if (endBar) return;
+    const limit = edgeInset();
+    for (const top of [true, false]) {
+      const edge = top ? 0 : B;
+      const gap = (top ? ship.y : 1 - ship.y) - limit;
+      const intensity = clamp(1 - gap / 0.245, 0, 1);
+      if (intensity > 0) {
+        const gradient = ctx.createLinearGradient(0, edge, 0, edge + (top ? 1 : -1) * B * 0.2);
+        gradient.addColorStop(0, "rgba(255,40,72," + intensity * 0.6 + ")");
+        gradient.addColorStop(1, "rgba(255,40,72,0)");
+        box(0, 0, R, B, gradient);
+      }
+      box(0, top ? 0 : B - 3, R, 3, intensity > 0 ? "#ff5364" : "#722539");
+      if (intensity > 0.1 && state === "run") {
+        const x = R * playerX,
+          y = top
+            ? Math.min(B * 0.42, ship.y * B + size * 0.32 + 12)
+            : Math.max(B * 0.58, ship.y * B - size * 0.32 - 12);
+        box(x - 37, y - 11, 74, 22, "#83142d");
+        text(top ? "↓ DIVE" : "↑ RISE", x, y, "#fff", 13, "center");
+      }
+    }
+  }
   function chart() {
     const small = W < 640,
       font = small ? 11 : 14,
@@ -532,6 +598,9 @@ function openRush(root, note, record) {
       box(x - 1, b.high * B, 2, (b.low - b.high) * B, color);
       box(x - Math.floor(w / 2), Math.min(b.open, b.close) * B, w, Math.max(2, Math.abs(b.open - b.close) * B), color);
       ctx.shadowBlur = 0;
+      if (b.red && !b.passed && !reduce && time - b.damageAt < 0.042) {
+        box(x - Math.floor(w / 2), b.damageY * B - 2, w, 4, "#ffdc92");
+      }
     }
     const ath = (0.5 + (center - goal) / 100) * B;
     if (ath > 0 && ath < B) {
@@ -544,6 +613,11 @@ function openRush(root, note, record) {
     ctx.setLineDash([3, 4]);
     line(0, last.close * B, R, last.close * B, color);
     ctx.setLineDash([]);
+    drawEdges();
+    if (!endBar)
+      for (const b of targets) {
+        if (b.red && !b.passed && b.index <= max) drawHealth(b);
+      }
     ctx.restore();
     line(0, B, R, B, "#41444e");
     line(R, 0, R, B, "#41444e");
@@ -595,8 +669,9 @@ function openRush(root, note, record) {
         y = s.y * B;
       ctx.shadowBlur = 8;
       ctx.shadowColor = "#ff9300";
-      box(x - 14, y - 2, 15, 5, "#ffa629");
-      box(x - 9, y - 1, 11, 3, "#fff8c7");
+      const length = Math.min(19, dx * 1.06);
+      box(x - length, y - 2, length + 1, 5, "#ffa629");
+      box(x - length * 0.68, y - 1, length * 0.68 + 2, 3, "#fff8c7");
       ctx.shadowBlur = 0;
     }
     for (const s of sparks) box(X(s), s.y * B, s.size, s.size, s.color);
@@ -652,7 +727,7 @@ function openRush(root, note, record) {
         ? "You lost!"
         : "All-time high!";
     const info = paused
-      ? "Hold the chart, W or ↑ to climb. Release to dive. Your shots fire straight ahead. Line up with the red bodies or fly clear of their wicks. Three collisions end the run. Every third hit in a row makes a giant green candle. Space blasts up to two reds."
+      ? "Hold the chart, W or ↑ to climb. Release to dive. Touching the top or bottom ends the run. Auto-fire takes one segment per shot. Stay lined up until the red candle flips or dodge the wick. Three collisions end the run. Space clears up to two reds."
       : lost
         ? cause
         : "$ARCADE broke " +
@@ -672,7 +747,7 @@ function openRush(root, note, record) {
       hits +
       " / " +
       config.goal +
-      " hits &nbsp; • &nbsp; " +
+      " flipped &nbsp; • &nbsp; " +
       (config.total - hits - misses) +
       " reds left</p>" +
       (paused
