@@ -34,6 +34,8 @@ function setPreference(key, value) {
   }
 }
 
+const rankings = createLeaderboard({names, routes, getPreference, setPreference});
+
 function syncSound() {
   pizzaSound.setAttribute("aria-pressed", String(soundOn));
   pizzaSound.lastElementChild.textContent = soundOn ? "Sound on" : "Sound off";
@@ -135,6 +137,7 @@ function swapHash(hash) {
 }
 
 function openGame(game, trigger, fromHash = false) {
+  rankings.dismiss();
   rushGame?.destroy();
   rushGame = null;
   cabinet.classList.remove("rush-mode");
@@ -150,11 +153,14 @@ function openGame(game, trigger, fromHash = false) {
   if (!cabinet.open) cabinet.showModal();
   if (!fromHash && routes[game]) swapHash("#" + routes[game]);
   if (game === "rush") {
-    rushGame = openRush(body, note, score => saveRecord("rush", score));
+    rushGame = openRush(body, note, score => saveRecord("rush", score), score => rankings.finished("rush", score));
     return;
   }
   if (game === "pizza") {
-    pizzaGame = openPizza(body, note, value => saveRecord("pizza200k", value));
+    pizzaGame = openPizza(body, note, value => {
+      saveRecord("pizza200k", value);
+      rankings.finished("pizza", value);
+    });
     return;
   }
   if (game === "scores") {
@@ -212,11 +218,12 @@ function showPrediction(coin) {
     actions(button("You got it", "correct", "primary"), button("Wrong coin", "wrong")) + oracleUndo(), coin.ticker);
 }
 
-function showOracleMiss() {
+function showOracleMiss(resuming = false) {
   oracle.guess = null;
   renderOracle(title("You stumped me") +
     '<p class="intro">Try a new round or check whether your coin is in the game</p>' +
     actions(button("Play again", "start", "primary"), button("Check the coin list", "list")) + oracleUndo());
+  if (!resuming) rankings.finished("oracle", null);
 }
 
 function showOracleRoster() {
@@ -239,6 +246,7 @@ function showOracleWin() {
   renderOracle(sub("Guessed in " + questions + (questions === 1 ? " question" : " questions")) +
     title(coin.name, true) +
     actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
+  rankings.finished("oracle", questions);
 }
 
 function renderSprint(content, focus = true) {
@@ -292,6 +300,7 @@ function finishSprint() {
   note("win");
   renderSprint(sub("Quiz complete") + title(sprint.score + " of 6 correct", true) +
     actions(button("Play again", "start", "primary"), button("Copy my score", "share")));
+  rankings.finished("sprint", sprint.score);
 }
 
 function startMatch() {
@@ -341,6 +350,7 @@ function flipTile(index) {
     updateTiles();
     if (match.completed.size === match.deck.length) {
       saveRecord("match", match.moves, true);
+      rankings.finished("match", match.moves);
       body.querySelector("#match-actions").innerHTML = actions(button("See score", "finish-match", "primary"));
     }
   } else {
@@ -425,7 +435,7 @@ body.addEventListener("click", event => {
     if (action === "correct") return showOracleWin();
     note();
     if (action === "list") return showOracleRoster();
-    if (action === "resume" || action === "wrong") return showOracleMiss();
+    if (action === "resume" || action === "wrong") return showOracleMiss(action === "resume");
     if (action === "undo") {
       oracle.path = oracle.path.slice(0, -1);
     } else if (action === "yes" || action === "no") {
@@ -466,6 +476,7 @@ cabinet.querySelectorAll("[data-close]").forEach(trigger => trigger.addEventList
 }));
 pizzaSound.addEventListener("click", () => sound.click());
 cabinet.addEventListener("close", () => {
+  rankings.dismiss();
   rushGame?.destroy();
   rushGame = null;
   cabinet.classList.remove("rush-mode");
@@ -485,6 +496,8 @@ sound.addEventListener("click", () => {
 syncSound();
 
 function followHash() {
+  if (location.hash === "#leaderboard") return rankings.open();
+  rankings.dismiss();
   if (location.hash === "#coin-oracle") swapHash("#" + routes.oracle);
   if (location.hash === "#signal-sprint") swapHash("#" + routes.sprint);
   const game = Object.keys(routes).find(key => "#" + routes[key] === location.hash);

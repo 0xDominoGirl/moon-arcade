@@ -752,3 +752,33 @@ body:has(.cabinet[open]) { overflow: hidden; }
 @media(max-width:370px){.cr-level{display:none}.cr-foot button.cr-soft{max-width:58px;padding:6px 2px}.cr-tools{gap:4px}}
 @media(max-height:510px){.cr-launch{bottom:14%;padding:7px 15px;font-size:12px}.cr-launch span{margin-top:0}}
 /* End Candle Rush */
+
+/* Player entry and shared rankings */
+body:has(.moon-ranks[open]){overflow:hidden}
+.moon-ranks{width:min(460px,calc(100% - 28px));max-height:calc(100dvh - 28px);color:var(--text);background:#181027;border:1px solid #8e65bf;border-radius:16px;box-shadow:0 18px 90px #07020dc9;padding:0;overflow:auto;text-align:center}
+.moon-ranks::backdrop{background:#080510bb;backdrop-filter:blur(5px)}
+.moon-ranks [hidden]{display:none}
+.moon-ranks .rank-close{position:absolute;right:9px;top:8px;width:36px;height:36px;font:24px var(--body);color:#decaef}
+.rank-form,.rank-board{padding:32px clamp(18px,5vw,38px) 24px}
+.rank-kicker{font:700 14px/1.4 var(--pixel);color:#d7bbff;margin:0 14px 8px}
+.rank-score{display:block;color:var(--gold);font:700 clamp(26px,6vw,40px)/1.2 var(--pixel);letter-spacing:-.06em;overflow-wrap:anywhere}
+.moon-ranks h2{font:700 clamp(23px,5vw,28px)/1.12 var(--body);letter-spacing:-.04em;margin:18px auto;max-width:18ch}
+.moon-ranks input,.moon-ranks select{display:block;width:100%;background:#10091e;color:#fff6ec;border-radius:7px;border:1px solid #745394;font:600 17px var(--body);padding:12px 10px;text-align:center}
+.moon-ranks input:focus,.moon-ranks select:focus{outline:2px solid #d6b6ff;outline-offset:2px}
+.moon-ranks p{margin:14px auto;color:#c6b7d7;font-size:14px}
+.moon-ranks .primary{width:100%;font:700 16px var(--body)}
+.moon-ranks .rank-error{color:#ff9caa}
+.rank-links{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;color:#dbc2ff;font:600 14px var(--body)}
+.rank-links button{padding:6px 0;overflow-wrap:anywhere}.rank-links .rank-back{flex-shrink:0}
+.moon-ranks .quiet:hover{color:#fff}
+.rank-board h2{margin-top:0;font:700 clamp(23px,5vw,30px)/1.15 var(--pixel);letter-spacing:-.07em;color:var(--gold)}
+.rank-board ol{margin:0;padding:0;overflow:auto;max-height:44dvh}
+.rank-board li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:6px;text-align:left;padding:11px 6px;border-top:1px solid #453358;font-weight:600}
+.rank-board li span:nth-child(2){overflow-wrap:anywhere}
+.rank-board li span:first-child{color:var(--muted);font:600 14px var(--mono)}
+.rank-board li:first-child span{color:var(--gold)}
+.rank-board li span:last-child{font:600 14px var(--mono);color:var(--mint);text-align:right}
+#rank-retry{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#361f52;border:1px solid #ca99ff;border-radius:6px;color:white;padding:8px 14px;z-index:500;font:600 14px var(--body)}
+@media(max-width:800px){.header-inner nav{gap:14px}.header-inner nav a[href="#games"]{display:none}}
+@media(max-width:510px){.header-inner .brand>span:last-child{display:none}.header-inner nav{margin:auto;gap:18px}}
+@media(max-height:500px){.rank-form,.rank-board{padding:12px 24px}.moon-ranks h2{font-size:20px;margin:6px auto;max-width:none}.rank-score{font-size:23px}.rank-links{margin-top:8px}.moon-ranks p{margin:8px auto}.moon-ranks .primary{min-height:38px}}

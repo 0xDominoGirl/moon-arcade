@@ -28,7 +28,7 @@ function rushCover() {
 rushSprite.addEventListener("load", rushCover);
 rushCover();
 
-function openRush(root, note, record) {
+function openRush(root, note, record, onGameOver) {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const amount = (x) => (x >= 1000 ? (x / 1000).toFixed(4) + "B" : x.toFixed(2) + "M");
   const cash = (x) => "$" + amount(x);
@@ -758,6 +758,7 @@ function openRush(root, note, record) {
           (lost ? "Try again" : final ? "Play again" : "Next level") +
           '</button><button data-rush="games">More games</button><button class="cr-yellow" data-rush="share">Challenge a friend</button></div>');
     panel.querySelector("button").focus({ preventScroll: true });
+    if (lost || (state === "won" && final)) onGameOver(score);
   }
   function pause() {
     if (state !== "run" && state !== "ready") return;
