@@ -1,14 +1,18 @@
 "use strict";
 
 const cabinet = document.querySelector("#cabinet");
+const catalog = document.documentElement.dataset.catalog;
+if (catalog) cabinet.querySelector(".cabinet-back").href = catalog + "#games";
 const body = document.querySelector("#cabinet-body");
 const label = document.querySelector("#cabinet-label");
 const sound = document.querySelector("#sound");
-const routes = { rush: "candle-rush", oracle: "guess-my-coin", sprint: "crypto-quiz", match: "orbit-match", pizza: "pizza-money" };
-const names = { rush: "Candle Rush", oracle: "Guess the Cryptocurrency", sprint: "Crypto Quiz", match: "Orbit Match", pizza: "Pizza Money", scores: "My scores" };
+const routes = { christmas: "a-very-crypto-christmas", rush: "candle-rush", oracle: "guess-my-coin", sprint: "crypto-quiz", match: "orbit-match", pizza: "pizza-money", stash: "block-stash" };
+const names = { christmas: "A Very Crypto Christmas", rush: "Candle Rush", oracle: "Guess the Cryptocurrency", sprint: "Crypto Quiz", match: "Find the Pair", pizza: "Pizza Money", stash: "Block Stash", scores: "My scores" };
 const pizzaSound = document.querySelector("#pizza-sound");
+let christmasGame;
 let rushGame;
 let pizzaGame;
+let stashGame;
 let activeGame;
 let oracle;
 let sprint;
@@ -34,7 +38,7 @@ function setPreference(key, value) {
   }
 }
 
-const rankings = createLeaderboard({names, routes, getPreference, setPreference});
+const rankings = createLeaderboard({ names, routes, getPreference, setPreference, useGameTiles: true });
 
 function syncSound() {
   pizzaSound.setAttribute("aria-pressed", String(soundOn));
@@ -95,6 +99,22 @@ function actions(...buttons) {
   return `<div class="game-actions">${buttons.join("")}</div>`;
 }
 
+function endActions() {
+  const replay = activeGame === "pizza" ? 'data-p="again"' :
+    activeGame === "stash" ? 'class="bs-again"' : 'data-action="start"';
+  return `<div class="round-actions">
+    <button type="button" ${replay}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>Play again
+    </button>
+    <button type="button" data-action="games">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 2 5 6l1 5c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-5c1-4 2-6 5-6Z M6 11h4m-2-2v4m7-1h.1m2.4-2h.1"/></svg>More games
+    </button>
+    <button type="button" data-action="share" aria-live="polite">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 10.5 7-4m-7 7 7 4"/></svg><span>Challenge a friend</span>
+    </button>
+  </div>`;
+}
+
 function progress(completed, total) {
   return `<div class="progress-track" aria-hidden="true"><span style="width:${100 * completed / total}%"></span></div>`;
 }
@@ -119,11 +139,13 @@ function showScores() {
   const stats = getPreference("scores") || {};
   render(title("My scores") + '<p class="intro">Your personal bests are saved in this browser.</p>' +
     `<div class="score-grid">
+      <div>${names.christmas} <span>${Number.isInteger(stats.christmas) ? stats.christmas.toLocaleString("en-US") + " pts" : "Play a round"}</span></div>
       <div>Candle Rush <span>${Number.isInteger(stats.rush) ? stats.rush.toLocaleString("en-US") + " pts" : "Play a round"}</span></div>
       <div>Guess the Cryptocurrency <span>${stats.oracle ? stats.oracle + " questions" : "Play a round"}</span></div>
       <div>${names.sprint} <span>${Number.isInteger(stats.sprint) ? stats.sprint + " / 6 correct" : "Play a round"}</span></div>
       <div>Pizza Money <span>${Number.isFinite(stats.pizza200k) ? "$" + stats.pizza200k.toLocaleString("en-US", {maximumFractionDigits:5}) + " in 2042" : "Play a round"}</span></div>
-      <div>Orbit Match <span>${stats.match ? stats.match + " moves" : "Play a round"}</span></div>
+      <div>${names.match} <span>${stats.match ? stats.match + " moves" : "Play a round"}</span></div>
+      <div>Block Stash <span>${Number.isInteger(stats.stash) ? stats.stash + " pts · " + stats.stashHeight + (stats.stashHeight === 1 ? " block" : " blocks") + (stats.stashFast ? " · " + (stats.stashFast / 1000).toFixed(3) + "s fastest" : "") : "Play a round"}</span></div>
     </div>` + actions(button("Back to games", "close", "primary")));
 }
 
@@ -138,20 +160,41 @@ function swapHash(hash) {
 
 function openGame(game, trigger, fromHash = false) {
   rankings.dismiss();
+  christmasGame?.destroy();
+  christmasGame = null;
+  cabinet.classList.remove("christmas-mode");
+  stashGame?.destroy();
+  stashGame = null;
   rushGame?.destroy();
   rushGame = null;
   cabinet.classList.remove("rush-mode");
   pizzaGame?.destroy();
   pizzaGame = null;
+  clearTimeout(matchDelay);
+  cabinet.classList.toggle("match-mode", game === "match");
+  cabinet.classList.toggle("stash-mode", game === "stash");
   cabinet.classList.toggle("pizza-mode", game === "pizza");
   cabinet.classList.toggle("oracle-mode", game === "oracle");
-  cabinet.classList.toggle("rush-mode", game === "rush");
   cabinet.classList.toggle("sprint-mode", game === "sprint");
+  cabinet.classList.toggle("rush-mode", game === "rush");
+  cabinet.classList.toggle("christmas-mode", game === "christmas");
+  cabinet.classList.toggle("game-cabinet", Boolean(routes[game]));
   opener = trigger;
   activeGame = game;
-  label.textContent = game === "sprint" || game === "oracle" ? "Moon Arcade" : names[game];
+  label.textContent = routes[game] ? "Moon Arcade" : names[game];
   if (!cabinet.open) cabinet.showModal();
   if (!fromHash && routes[game]) swapHash("#" + routes[game]);
+  if (game === "christmas") {
+    christmasGame = openChristmas(body, note, score => {
+      saveRecord("christmas", score);
+      rankings.finished("christmas", score);
+    });
+    return;
+  }
+  if (game === "stash") {
+    stashGame = openStash(body, note, saveRecord, score => rankings.finished("stash", score));
+    return;
+  }
   if (game === "rush") {
     rushGame = openRush(body, note, score => saveRecord("rush", score), score => rankings.finished("rush", score));
     return;
@@ -169,9 +212,7 @@ function openGame(game, trigger, fromHash = false) {
   }
   if (game === "oracle") return startOracle();
   if (game === "sprint") return showSprintIntro();
-  render(title("Bring six pairs into orbit.") +
-    '<p class="intro">Flip two tiles at a time. Match each crypto ticker with its twin in as few moves as possible.</p>' +
-    actions(button("Start game", "start", "primary")));
+  if (game === "match") return showMatch();
 }
 
 function closeGame() {
@@ -183,7 +224,7 @@ function renderOracle(content, ticker) {
     '<p class="oracle-title">Guess the Cryptocurrency</p>' +
     '<div class="oracle-layout"><canvas class="oracle-coin" width="144" height="118" aria-hidden="true"></canvas>' +
     `<div class="oracle-copy">${content}</div></div>`,
-    true, "oracle-view"
+    true, "oracle-view arcade-panel"
   );
   drawOracleCoin(body.querySelector(".oracle-coin"), ticker);
 }
@@ -194,7 +235,8 @@ function startOracle() {
 }
 
 function oracleUndo() {
-  return `<button type="button" class="quiet oracle-undo" data-action="undo"${oracle.path ? "" : " disabled"}>← Undo last answer</button>`;
+  if (!oracle.path) return "";
+  return button("← Undo last answer", "undo", "quiet oracle-undo");
 }
 
 function showClue() {
@@ -222,7 +264,7 @@ function showOracleMiss(resuming = false) {
   oracle.guess = null;
   renderOracle(title("You stumped me") +
     '<p class="intro">Try a new round or check whether your coin is in the game</p>' +
-    actions(button("Play again", "start", "primary"), button("Check the coin list", "list")) + oracleUndo());
+    endActions() + button("Check the coin list", "list", "quiet oracle-undo") + oracleUndo());
   if (!resuming) rankings.finished("oracle", null);
 }
 
@@ -245,7 +287,7 @@ function showOracleWin() {
   note("win");
   renderOracle(sub("Guessed in " + questions + (questions === 1 ? " question" : " questions")) +
     title(coin.name, true) +
-    actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
+    endActions(), coin.ticker);
   rankings.finished("oracle", questions);
 }
 
@@ -254,7 +296,7 @@ function renderSprint(content, focus = true) {
     `<p class="sprint-title">${names.sprint}</p>` +
     '<div class="sprint-layout"><canvas class="sprint-art" width="176" height="140" aria-hidden="true"></canvas>' +
     `<div class="sprint-copy">${content}</div></div>`,
-    focus, "sprint-view"
+    focus, "sprint-view arcade-panel"
   );
   drawSprintNetwork(body.querySelector(".sprint-art").getContext("2d"));
 }
@@ -262,7 +304,7 @@ function renderSprint(content, focus = true) {
 function showSprintIntro() {
   renderSprint(title("How much do you know about crypto?") +
     '<p class="intro">Six questions about coins, wallets, and blockchains. See the answer after each question.</p>' +
-    actions(button("Start quiz", "start", "primary")));
+    actions(button('<span aria-hidden="true">▶</span> Let’s play!', "start", "arcade-start")));
 }
 
 function startSprint() {
@@ -299,19 +341,50 @@ function finishSprint() {
   saveRecord("sprint", sprint.score);
   note("win");
   renderSprint(sub("Quiz complete") + title(sprint.score + " of 6 correct", true) +
-    actions(button("Play again", "start", "primary"), button("Copy my score", "share")));
+    endActions());
   rankings.finished("sprint", sprint.score);
+}
+
+// Five coins and MoonPay keep the existing six-pair scores comparable.
+const orbitNames = {
+  BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", DOGE: "Dogecoin",
+  USDC: "USD Coin", XRP: "XRP", MoonPay: "MoonPay"
+};
+function orbitLogo(symbol) {
+  return `<span class="orbit-coin" data-logo="${symbol}" aria-hidden="true"></span>`;
+}
+
+function orbitFace(symbol) {
+  return `<span class="orbit-face" data-coin="${symbol}" aria-hidden="true">
+    ${orbitLogo(symbol)}<span class="orbit-ticker">${symbol}</span></span>`;
+}
+
+function orbitFan(symbols) {
+  return `<div class="orbit-fan" aria-hidden="true">${symbols.map(orbitFace).join("")}</div>`;
+}
+
+function showMatch() {
+  const [left, right] = shuffle(["DOGE", "XRP", "USDC"]);
+  match = { symbols: [left, "ETH", "BTC", "MoonPay", "SOL", right] };
+  render(title(names.match) + orbitFan(match.symbols) +
+    '<p>Flip two cards at a time. Find all six pairs in as few moves as possible.</p>' +
+    button("Start game", "start", "orbit-play"), true, "orbit-splash");
 }
 
 function startMatch() {
   clearTimeout(matchDelay);
-  const symbols = ["BTC", "ETH", "SOL", "DOGE", "USDC", "XRP"];
-  match = { deck: shuffle([...symbols, ...symbols]), first: null, second: null, completed: new Set(), moves: 0 };
-  render(sub("Orbit Match") + title("Find the pairs") +
-    '<p class="game-note" id="match-stats" role="status">0 of 6 pairs · 0 moves</p>' +
-    '<div class="tiles">' + match.deck.map((_, index) =>
-      '<button type="button" class="tile" data-tile="' + index + '" aria-label="Hidden tile ' + (index + 1) + '">✦</button>').join("") +
-    '</div><div id="match-actions"></div>');
+  const symbols = match.symbols;
+  match = { symbols, deck: shuffle([...symbols, ...symbols]), first: null, second: null, completed: new Set(), moves: 0 };
+  render(title(names.match) +
+    `<div id="match-stats" role="status" aria-atomic="true">
+      <span>Pairs <b id="pair-count">0/6</b></span>
+      <div id="match-actions"></div>
+      <span>Moves <b id="move-count">0</b></span>
+    </div>
+    <div class="tiles">${match.deck.map((symbol, index) =>
+      `<button type="button" class="tile" data-tile="${index}" aria-label="Hidden card ${index + 1}">
+        <span class="orbit-flip"><span class="orbit-back"></span>${orbitFace(symbol)}</span>
+      </button>`).join("")}</div>`, true, "orbit-board");
 }
 
 function updateTiles() {
@@ -321,14 +394,12 @@ function updateTiles() {
     const visible = isMatched || isOpen;
     tile.classList.toggle("flipped", isOpen);
     tile.classList.toggle("matched", isMatched);
-    tile.textContent = visible ? match.deck[index] : "✦";
-    tile.setAttribute("aria-label", visible ? match.deck[index] + (isMatched ? ", matched" : "") : "Hidden tile " + (index + 1));
+    tile.setAttribute("aria-label", visible ? orbitNames[match.deck[index]] + (isMatched ? ", matched" : "") : "Hidden card " + (index + 1));
     if (visible) tile.setAttribute("aria-disabled", "true");
     else tile.removeAttribute("aria-disabled");
   });
-  const text = match.completed.size / 2 + " of 6 pairs · " + match.moves + (match.moves === 1 ? " move" : " moves");
-  const stats = body.querySelector("#match-stats");
-  if (stats.textContent !== text) stats.textContent = text;
+  body.querySelector("#pair-count").textContent = match.completed.size / 2 + "/6";
+  body.querySelector("#move-count").textContent = match.moves;
 }
 
 function flipTile(index) {
@@ -351,7 +422,7 @@ function flipTile(index) {
     if (match.completed.size === match.deck.length) {
       saveRecord("match", match.moves, true);
       rankings.finished("match", match.moves);
-      body.querySelector("#match-actions").innerHTML = actions(button("See score", "finish-match", "primary"));
+      body.querySelector("#match-actions").innerHTML = button("See score", "finish-match", "orbit-play");
     }
   } else {
     note("wrong");
@@ -366,46 +437,75 @@ function flipTile(index) {
 
 function finishMatch() {
   note("win");
-  render(sub("Orbit Match · Round complete") + title("Six pairs in " + match.moves + " moves", true) +
-    actions(button("Play again", "start", "primary"), button("Copy my score", "share")));
+  render(title("Six pairs in " + match.moves + " moves", true) + orbitFan(match.symbols) +
+    endActions(), true, "orbit-splash");
 }
 
-async function copyResult(trigger) {
+function challengeText() {
+  switch (activeGame) {
+    case "christmas":
+      return christmasGame.summary();
+    case "oracle":
+      return oracle.guess
+        ? `Guess the Cryptocurrency found my coin in ${oracle.path.length} questions. Can it guess yours?`
+        : "I stumped Guess the Cryptocurrency on Moon Arcade. Can you fool it too?";
+    case "sprint":
+      return `I scored ${sprint.score}/6 in the ${names.sprint} on Moon Arcade. ${sprint.score === 6 ? "Can you match it?" : "Can you beat it?"}`;
+    case "match":
+      return `I found all six pairs in ${match.moves} moves in ${names.match} on Moon Arcade. ${match.moves === 6 ? "Can you match it?" : "Can you do it in fewer moves?"}`;
+    case "pizza":
+      return pizzaGame.summary() + " What will your wallet be worth?";
+    case "stash":
+      return stashGame.summary();
+  }
+}
+
+async function shareChallenge(trigger) {
+  const text = challengeText();
   const link = new URL(location.href);
   link.hash = routes[activeGame];
-  const publicAddress = link.protocol === "https:" && !["localhost", "127.0.0.1"].includes(link.hostname);
-  const result = {
-    oracle: "Guess the Cryptocurrency figured out my crypto in " + (oracle?.path.length || 0) + " questions. Can it guess yours?",
-    sprint: "I got " + (sprint?.score || 0) + "/6 on Moon Arcade’s " + names.sprint + ".",
-    pizza: pizzaGame?.summary(),
-    match: "I matched six crypto pairs in " + (match?.moves || 0) + " moves on Moon Arcade.",
-  };
-  const message = result[activeGame] + (publicAddress ? "\n" + link.href : "");
+  const data = {text};
+  // Never send a friend to this device's local preview server.
+  if (link.protocol === "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(link.hostname)) {
+    data.url = link.href;
+  }
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share(data);
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+  const message = data.url ? text + "\n" + data.url : text;
   try {
     await navigator.clipboard.writeText(message);
   } catch {
+    if (!trigger.isConnected) return;
     const field = document.createElement("textarea");
     field.value = message;
-    field.setAttribute("aria-label", "Score to copy");
-    trigger.parentElement.after(field);
+    field.readOnly = true;
+    field.setAttribute("aria-label", "Challenge to copy");
+    trigger.after(field);
     field.focus();
     field.select();
-    try {
-      if (!document.execCommand("copy")) return;
-    } catch {
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    field.remove();
+    trigger.focus({preventScroll: true});
+    if (!copied) {
+      window.prompt("Copy your challenge", message);
       return;
     }
-    field.remove();
-    trigger.focus();
   }
-  if (trigger.isConnected) {
-    const previous = trigger.textContent;
-    trigger.textContent = "Copied!";
-    setTimeout(() => { trigger.textContent = previous; }, 1700);
+  const caption = trigger.querySelector("span");
+  if (trigger.isConnected && caption.textContent !== "Copied!") {
+    caption.textContent = "Copied!";
+    setTimeout(() => { caption.textContent = "Challenge a friend"; }, 1800);
   }
 }
 
-const start = { oracle: startOracle, sprint: startSprint, match: startMatch };
+const start = { christmas: () => christmasGame.start(), oracle: startOracle, sprint: startSprint, match: startMatch };
 
 body.addEventListener("input", event => {
   if (!event.target.matches(".coin-search")) return;
@@ -428,7 +528,8 @@ body.addEventListener("click", event => {
   if (!trigger) return;
   const action = trigger.dataset.action;
   if (action === "close") return closeGame();
-  if (action === "share") return void copyResult(trigger);
+  if (action === "games") return cabinet.querySelector(".cabinet-back").click();
+  if (action === "share") return void shareChallenge(trigger);
   if (action === "start") { note(); return start[activeGame](); }
 
   if (activeGame === "oracle") {
@@ -470,20 +571,26 @@ cabinet.querySelectorAll("[data-close]").forEach(trigger => trigger.addEventList
   event.preventDefault();
   const returnToGames = trigger.matches("a");
   closeGame();
-  if (returnToGames) {
+  if (returnToGames && !catalog) {
     requestAnimationFrame(() => document.querySelector("#games").scrollIntoView());
   }
 }));
 pizzaSound.addEventListener("click", () => sound.click());
 cabinet.addEventListener("close", () => {
   rankings.dismiss();
+  christmasGame?.destroy();
+  christmasGame = null;
+  cabinet.classList.remove("christmas-mode");
+  stashGame?.destroy();
+  stashGame = null;
   rushGame?.destroy();
   rushGame = null;
   cabinet.classList.remove("rush-mode");
   pizzaGame?.destroy();
   pizzaGame = null;
-  cabinet.classList.remove("pizza-mode", "oracle-mode", "sprint-mode");
+  cabinet.classList.remove("game-cabinet", "pizza-mode", "oracle-mode", "sprint-mode", "stash-mode", "match-mode");
   clearTimeout(matchDelay);
+  if (catalog) return location.replace(catalog + "#games");
   if (routes[activeGame] && location.hash === "#" + routes[activeGame]) swapHash("#games");
   opener?.focus({ preventScroll: true });
 });
@@ -496,12 +603,16 @@ sound.addEventListener("click", () => {
 syncSound();
 
 function followHash() {
+  if (catalog && ["#leaderboard", "#scores"].includes(location.hash)) {
+    return location.replace(catalog + location.hash);
+  }
   if (location.hash === "#leaderboard") return rankings.open();
   rankings.dismiss();
   if (location.hash === "#coin-oracle") swapHash("#" + routes.oracle);
   if (location.hash === "#signal-sprint") swapHash("#" + routes.sprint);
   const game = Object.keys(routes).find(key => "#" + routes[key] === location.hash);
   if (game) openGame(game, document.querySelector('[data-play="' + game + '"]'), true);
+  else if (catalog) location.replace(catalog + (location.hash === "#games" ? "#games" : ""));
   else if (cabinet.open && activeGame !== "scores") closeGame();
 }
 window.addEventListener("hashchange", followHash);

@@ -295,8 +295,9 @@ function coverMatch(ctx) {
     box(ctx, lit, x, y, 20, 22);
     box(ctx, open ? "#428071" : "#254c54", x+1, y+2, 18, 18);
     if (open) {
-      polygon(ctx, "#bcefd3", [[x+10,y+5],[x+16,y+11],[x+10,y+17],[x+4,y+11]]);
-      box(ctx,"#ecfff0",x+8,y+9,4,4);
+      pixelDisk(ctx, x+10, y+11, 8, "#7818ed");
+      pixelDisk(ctx, x+8, y+13, 4, "#fff");
+      pixelDisk(ctx, x+14, y+7, 2, "#fff");
     } else {
       sparkle(ctx, x+10, y+11, 3, "#80c9b5");
     }
