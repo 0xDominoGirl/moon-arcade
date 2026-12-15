@@ -177,7 +177,7 @@ function drawCoinLogo(ctx, x, y, radius, logoTile) {
 }
 
 function drawOracleCoin(canvas, ticker) {
-  if (!coinLogoAtlas.hasAttribute("src")) coinLogoAtlas.src = "assets/coinlogos.png";
+  if (!coinLogoAtlas.hasAttribute("src")) coinLogoAtlas.src = "assets/coinlogos.png?v=coin-marks";
   const ctx = canvas.getContext("2d");
   const draw = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
