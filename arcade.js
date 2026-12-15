@@ -143,9 +143,10 @@ function openGame(game, trigger, fromHash = false) {
   cabinet.classList.toggle("pizza-mode", game === "pizza");
   cabinet.classList.toggle("oracle-mode", game === "oracle");
   cabinet.classList.toggle("rush-mode", game === "rush");
+  cabinet.classList.toggle("sprint-mode", game === "sprint");
   opener = trigger;
   activeGame = game;
-  label.textContent = game === "oracle" ? "Moon Arcade" : names[game];
+  label.textContent = game === "sprint" || game === "oracle" ? "Moon Arcade" : names[game];
   if (!cabinet.open) cabinet.showModal();
   if (!fromHash && routes[game]) swapHash("#" + routes[game]);
   if (game === "rush") {
@@ -161,12 +162,10 @@ function openGame(game, trigger, fromHash = false) {
     return;
   }
   if (game === "oracle") return startOracle();
-  const intro = {
-    sprint: ["How sharp is your crypto signal?", "Answer six questions about coins, wallets, and blockchains. You’ll see the explanation after each answer."],
-    match: ["Bring six pairs into orbit.", "Flip two tiles at a time. Match each crypto ticker with its twin in as few moves as possible."],
-  };
-  render(title(intro[game][0]) + '<p class="intro">' + intro[game][1] +
-    "</p>" + actions(button("Start game", "start", "primary")));
+  if (game === "sprint") return showSprintIntro();
+  render(title("Bring six pairs into orbit.") +
+    '<p class="intro">Flip two tiles at a time. Match each crypto ticker with its twin in as few moves as possible.</p>' +
+    actions(button("Start game", "start", "primary")));
 }
 
 function closeGame() {
@@ -242,6 +241,22 @@ function showOracleWin() {
     actions(button("Play again", "start", "primary"), button("Challenge a friend", "share")), coin.ticker);
 }
 
+function renderSprint(content, focus = true) {
+  render(
+    '<p class="sprint-title">Signal Sprint</p>' +
+    '<div class="sprint-layout"><canvas class="sprint-art" width="176" height="140" aria-hidden="true"></canvas>' +
+    `<div class="sprint-copy">${content}</div></div>`,
+    focus, "sprint-view"
+  );
+  drawSprintNetwork(body.querySelector(".sprint-art").getContext("2d"));
+}
+
+function showSprintIntro() {
+  renderSprint(title("How sharp is your crypto signal?") +
+    '<p class="intro">Answer six questions about coins, wallets, and blockchains. You’ll see the explanation after each answer.</p>' +
+    actions(button("Start game", "start", "primary")));
+}
+
 function startSprint() {
   sprint = {
     questions: shuffle(quiz).slice(0, 6).map(([prompt, answers, fact]) => ({
@@ -266,7 +281,7 @@ function showSprint() {
     ? `<p class="definition ${wasCorrect ? "correct" : "incorrect"}" role="status"><strong>${wasCorrect ? "Correct." : "Missed that one."}</strong> ${q.fact}</p>` +
       actions(button(sprint.index === 5 ? "See score" : "Next question", "next", "primary"))
     : "";
-  render(sub("Signal Sprint · " + (sprint.index + 1) + " of 6") +
+  renderSprint(sub("Question " + (sprint.index + 1) + " of 6") +
     progress(sprint.index + 1, 6) + title(q.prompt) +
     '<div class="choices quiz">' + buttons + "</div>" + feedback, !withFeedback);
   if (withFeedback) body.querySelector('[data-action="next"]').focus({ preventScroll: true });
@@ -275,7 +290,7 @@ function showSprint() {
 function finishSprint() {
   saveRecord("sprint", sprint.score);
   note("win");
-  render(sub("Signal Sprint · Round complete") + title(sprint.score + " of 6 correct", true) +
+  renderSprint(sub("Round complete") + title(sprint.score + " of 6 correct", true) +
     '<p class="intro">Questions are shuffled each round.</p>' +
     actions(button("Play again", "start", "primary"), button("Copy my score", "share")));
 }
@@ -457,7 +472,7 @@ cabinet.addEventListener("close", () => {
   cabinet.classList.remove("rush-mode");
   pizzaGame?.destroy();
   pizzaGame = null;
-  cabinet.classList.remove("pizza-mode", "oracle-mode");
+  cabinet.classList.remove("pizza-mode", "oracle-mode", "sprint-mode");
   clearTimeout(matchDelay);
   if (routes[activeGame] && location.hash === "#" + routes[activeGame]) swapHash("#games");
   opener?.focus({ preventScroll: true });

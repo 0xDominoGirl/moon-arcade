@@ -239,6 +239,52 @@ function coverOracle(ctx) {
   drawMysteryCoin(ctx, 91, 40, 25);
 }
 
+function drawSprintNetwork(ctx) {
+  const glow = ctx.createRadialGradient(88, 71, 8, 88, 71, 78);
+  glow.addColorStop(0, "#714b5a");
+  glow.addColorStop(.55, "#402a45");
+  glow.addColorStop(1, "#1b132900");
+  box(ctx, glow, 0, 0, 176, 140);
+
+  starfield(ctx, 176, 140, ["#59395b", "#80596a", "#b48770"], 93, 58);
+  pixelOrbit(ctx, 88, 78, 72, 36, -.2, "#895b67");
+  pixelOrbit(ctx, 88, 78, 61, 29, -.2, "#563e57");
+
+  const trace = [[17,82],[35,72],[53,82],[88,64],[123,82],[144,71],[161,82]];
+  ctx.strokeStyle = "#f2b875";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  trace.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.stroke();
+  trace.forEach(([x,y]) => box(ctx, "#ffd895", x - 1, y - 1, 3, 3));
+
+  function block(x, y, size, [top, left, right, edge, light]) {
+    const depth = Math.round(size / 2);
+    box(ctx, "#170f27af", x - size - 3, y + size + depth - 3, size * 2 + 6, 5);
+    polygon(ctx, left, [[x-size,y],[x,y+depth],[x,y+size+depth],[x-size,y+size]]);
+    polygon(ctx, right, [[x,y+depth],[x+size,y],[x+size,y+size],[x,y+size+depth]]);
+    polygon(ctx, edge, [[x-size,y],[x,y-depth],[x+size,y],[x,y+depth]]);
+    polygon(ctx, top, [[x-size+3,y],[x,y-depth+2],[x+size-3,y],[x,y+depth-2]]);
+    for (let i = 1; i <= 3; i++) {
+      const offset = Math.round(i * size / 5);
+      box(ctx, light, x - size + offset, y + Math.round(offset / 2) + 6, 2, 2);
+    }
+  }
+  block(34, 64, 15, ["#594269", "#3d2850", "#2a2247", "#9f73ac", "#bc91d2"]);
+  block(141, 64, 15, ["#3f6564", "#29484e", "#20353e", "#8ac6aa", "#a2e3bf"]);
+  block(87, 69, 32, ["#a77263", "#714a57", "#54334c", "#e5a873", "#ffda98"]);
+
+  const bolt = [[92,32],[67,65],[85,65],[76,90],[109,54],[91,54],[101,32]];
+  polygon(ctx, "#392438", bolt.map(([x,y]) => [x+3,y+4]));
+  polygon(ctx, "#ffc477", bolt);
+  polygon(ctx, "#fff1c2", [[92,32],[101,32],[91,54],[109,54],[104,59],[85,59],[96,37],[88,37]]);
+
+  sparkle(ctx, 55, 33, 4, "#c4a0db");
+  sparkle(ctx, 121, 35, 5, "#ffdc9d");
+  sparkle(ctx, 155, 102, 3, "#c6e6ca");
+  sparkle(ctx, 37, 106, 3, "#ffca8b");
+}
+
 function coverSprint(ctx) {
   coverBase(ctx, ["#251a20", "#775321", "#917049", "#fbd695"], 80);
   const streaks = [[31,57,36],[49,44,35],[112,32,31],[111,52,49],[16,70,33],[100,16,27],[36,28,24]];
